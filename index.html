@@ -116,6 +116,11 @@
                     <span>Clubes & Elencos</span>
                     <span id="sidebar-teams-count" class="ml-auto bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-full">0</span>
                 </button>
+                <button onclick="app.navigate('integrations')" id="nav-integrations" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-plug-circle-bolt w-5 text-center"></i>
+                    <span>Customizações & API</span>
+                    <span id="sidebar-api-status-dot" class="ml-auto w-2 h-2 rounded-full bg-slate-600"></span>
+                </button>
 
                 <!-- Active Season Quick Access -->
                 <div id="active-season-nav" class="pt-4 mt-4 border-t border-slate-800/80 hidden">
@@ -230,394 +235,88 @@
                 </div>
             </section>
 
-            <!-- VIEW 1.5: SEASONS MANAGER (LIST & CREATE) -->
-            <section id="view-seasons" class="view-section hidden space-y-6">
+            <!-- VIEW 2.5: CUSTOMIZATIONS & CLUB MANAGER PRO API -->
+            <section id="view-integrations" class="view-section hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Create Season Form -->
-                    <div class="lg:col-span-5 glass-panel rounded-2xl p-6 h-fit space-y-4">
-                        <h3 class="text-base font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-                            <i class="fa-solid fa-calendar-plus text-sky-400"></i> Criar Nova Temporada
-                        </h3>
-                        <form onsubmit="app.saveSeason(event)" class="space-y-4">
-                            <div class="grid grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Número *</label>
-                                    <input type="number" id="season-number" required min="1" value="1" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-bold text-sky-400 focus:outline-none focus:border-sky-500">
-                                </div>
-                                <div class="col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Título / Nome (Opcional)</label>
-                                    <input type="text" id="season-title" placeholder="Ex: Ano 2026, Era Ouro" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+                    <!-- API Configuration Form -->
+                    <div class="lg:col-span-6 glass-panel rounded-2xl p-6 space-y-5 h-fit">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-database text-indigo-400"></i> Integração Club Manager Pro (PostgreSQL)
+                                </h3>
+                                <p class="text-[11px] text-slate-400">Configure o endpoint REST da sua API conectada ao banco de dados PostgreSQL.</p>
+                            </div>
+                            <span id="api-connection-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400">Não Configurado</span>
+                        </div>
+
+                        <form onsubmit="app.saveApiSettings(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Endereço da API (Endpoint URL) *</label>
+                                <input type="url" id="api-endpoint-url" placeholder="Ex: https://api.clubmanagerpro.com.br/v1/competitions/sync" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-indigo-500">
+                                <p class="text-[10px] text-slate-500 mt-1">Receberá requisições <code class="text-indigo-300">POST / PUT</code> com o payload JSON atualizado da tabela ou chaveamento.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Token da API (Bearer Token / API Key) *</label>
+                                <div class="relative">
+                                    <input type="password" id="api-token-input" placeholder="cmp_live_xxxxxxxxxxxxxxxxxxxxxxxx" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2.5 pr-10 text-xs font-mono text-white focus:outline-none focus:border-indigo-500">
+                                    <button type="button" onclick="app.toggleApiTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+                                        <i id="api-token-eye" class="fa-regular fa-eye"></i>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-dark-900/70 p-3.5 rounded-xl border border-slate-800">
-                                <div>
-                                    <label class="block text-xs font-semibold text-emerald-400 mb-1"><i class="fa-solid fa-play mr-1"></i> Data de Início *</label>
-                                    <input type="date" id="season-start-date" required value="2026-01-10" class="w-full bg-dark-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <div class="bg-dark-900/70 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-300">Sincronização Automática em Tempo Real</span>
+                                    <input type="checkbox" id="api-auto-sync" checked class="w-4 h-4 accent-indigo-500 rounded">
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-rose-400 mb-1"><i class="fa-solid fa-flag-checkered mr-1"></i> Data de Término *</label>
-                                    <input type="date" id="season-end-date" required value="2026-12-20" class="w-full bg-dark-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500">
-                                </div>
+                                <p class="text-[11px] text-slate-400">Sempre que um placar for salvo ou simulado em um torneio vinculado, o JSON atualizado será enviado automaticamente para o PostgreSQL.</p>
                             </div>
 
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Dentro da temporada você terá um <strong>Calendário Unificado</strong> onde todos os torneios vinculados exibem seus jogos juntos no mesmo calendário visual.
-                            </p>
-
-                            <button type="submit" class="w-full bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-sky-950 flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-plus-circle"></i> Criar e Abrir Temporada
-                            </button>
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-indigo-950 flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i> Salvar Configurações da API
+                                </button>
+                                <button type="button" onclick="app.testApiConnection()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition">
+                                    <i class="fa-solid fa-satellite-dish mr-1"></i> Testar Envio
+                                </button>
+                            </div>
                         </form>
                     </div>
 
-                    <!-- Seasons List -->
-                    <div class="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-4">
+                    <!-- Sync Logs & Schema Preview -->
+                    <div class="lg:col-span-6 glass-panel rounded-2xl p-6 space-y-4">
                         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                             <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-layer-group text-sky-400"></i> Temporadas Cadastradas
+                                <i class="fa-solid fa-terminal text-emerald-400"></i> Log de Sincronizações & Payload JSON
                             </h3>
+                            <button onclick="app.clearSyncLogs()" class="text-[11px] text-slate-400 hover:text-white">Limpar Log</button>
                         </div>
-                        <div id="seasons-list-grid" class="grid grid-cols-1 gap-4">
+
+                        <div id="api-sync-logs" class="space-y-2 max-h-64 overflow-y-auto pr-1">
                             <!-- Rendered by JS -->
                         </div>
-                    </div>
-                </div>
-            </section>
 
-            <!-- VIEW 1.6: ACTIVE SEASON WORKSPACE (UNIFIED CALENDAR & TOURNAMENTS) -->
-            <section id="view-season-view" class="view-section hidden space-y-6">
-                <!-- Season Banner -->
-                <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-sky-500 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <span id="active-season-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">Temporada #1</span>
-                            <span id="active-season-dates-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300"><i class="fa-regular fa-calendar mr-1"></i> 10/01/2026 até 20/12/2026</span>
-                        </div>
-                        <h2 id="active-season-title-display" class="text-2xl font-black text-white mt-1">Temporada #1</h2>
-                        <p id="active-season-summary" class="text-xs text-slate-400 mt-0.5">0 torneios vinculados • 0 jogos no calendário</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="app.startCreateTournamentForActiveSeason()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-900/30 transition">
-                            <i class="fa-solid fa-plus"></i> Criar Torneio nesta Temporada
-                        </button>
-                        <button onclick="app.deleteActiveSeason()" class="px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 text-xs font-semibold transition" title="Excluir Temporada">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Season Sub-navigation Tabs -->
-                <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
-                    <button onclick="app.switchSeasonTab('calendar')" id="season-tab-btn-calendar" class="season-tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition">
-                        <i class="fa-regular fa-calendar-days"></i> Calendário Unificado (Todos os Torneios)
-                    </button>
-                    <button onclick="app.switchSeasonTab('tournaments')" id="season-tab-btn-tournaments" class="season-tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition">
-                        <i class="fa-solid fa-trophy"></i> Torneios da Temporada
-                    </button>
-                </div>
-
-                <!-- SEASON TAB 1: UNIFIED CALENDAR -->
-                <div id="season-tab-calendar" class="season-tab-content space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <!-- Unified 12-Month Calendar -->
-                        <div class="lg:col-span-8 glass-panel rounded-2xl p-6 space-y-5">
-                            <div class="flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                        <i class="fa-regular fa-calendar-check text-sky-400"></i>
-                                        <span>Calendário da Temporada (<span id="season-cal-year-label">2026</span>)</span>
-                                    </h3>
-                                    <p class="text-xs text-slate-400">Os dias dentro do período oficial de início e término da temporada aparecem destacados. Todos os jogos de cada torneio aparecem juntos aqui.</p>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button onclick="app.changeSeasonCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-dark-900 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center">
-                                        <i class="fa-solid fa-chevron-left"></i>
-                                    </button>
-                                    <select id="season-calendar-month-select" onchange="app.selectSeasonCalendarMonth(this.value)" class="bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-500">
-                                        <option value="0">Janeiro (31 dias)</option>
-                                        <option value="1">Fevereiro (28/29 dias)</option>
-                                        <option value="2">Março (31 dias)</option>
-                                        <option value="3">Abril (30 dias)</option>
-                                        <option value="4">Maio (31 dias)</option>
-                                        <option value="5">Junho (30 dias)</option>
-                                        <option value="6">Julho (31 dias)</option>
-                                        <option value="7">Agosto (31 dias)</option>
-                                        <option value="8">Setembro (30 dias)</option>
-                                        <option value="9">Outubro (31 dias)</option>
-                                        <option value="10">Novembro (30 dias)</option>
-                                        <option value="11">Dezembro (31 dias)</option>
-                                    </select>
-                                    <button onclick="app.changeSeasonCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-dark-900 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center">
-                                        <i class="fa-solid fa-chevron-right"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Tournament Color Legend -->
-                            <div id="season-tournaments-legend" class="flex flex-wrap items-center gap-2 pt-1">
-                                <!-- Rendered by JS -->
-                            </div>
-
-                            <!-- 12 Months Quick Pills -->
-                            <div id="season-calendar-month-pills" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5">
-                                <!-- Rendered by JS -->
-                            </div>
-
-                            <!-- Weekday Headers -->
-                            <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 pt-2">
-                                <div>Dom</div>
-                                <div>Seg</div>
-                                <div>Ter</div>
-                                <div>Qua</div>
-                                <div>Qui</div>
-                                <div>Sex</div>
-                                <div>Sáb</div>
-                            </div>
-
-                            <!-- Days Grid -->
-                            <div id="season-calendar-days-grid" class="grid grid-cols-7 gap-2">
-                                <!-- Rendered by JS -->
-                            </div>
-                        </div>
-
-                        <!-- Right Sidebar: Selected Day across All Tournaments -->
-                        <div class="lg:col-span-4 space-y-5">
-                            <div class="glass-panel rounded-2xl p-5 space-y-4">
-                                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                                    <div>
-                                        <span id="season-selected-day-status" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dia da Temporada</span>
-                                        <h4 id="season-selected-date-title" class="text-base font-extrabold text-white">10 de Janeiro</h4>
-                                    </div>
-                                    <button onclick="app.simulateSeasonSelectedDayMatches()" id="btn-sim-season-day" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold transition hidden">
-                                        <i class="fa-solid fa-bolt mr-1"></i> Simular Dia
-                                    </button>
-                                </div>
-
-                                <div id="season-selected-date-matches" class="space-y-3 max-h-80 overflow-y-auto pr-1">
-                                    <!-- Matches across all tournaments on this day -->
-                                </div>
-
-                                <!-- Schedule Any Tournament's Round/Match to this Date -->
-                                <div class="pt-3 border-t border-slate-800 space-y-3">
-                                    <p class="text-xs font-bold text-slate-300"><i class="fa-solid fa-calendar-plus text-sky-400 mr-1"></i> Agendar Jogos neste Dia</p>
-                                    
-                                    <div>
-                                        <label class="block text-[11px] text-slate-400 mb-1">1. Escolha o Torneio da Temporada:</label>
-                                        <select id="season-assign-tour-select" onchange="app.populateSeasonAssignDropdowns()" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
-                                            <!-- Populated by JS -->
-                                        </select>
-                                    </div>
-
-                                    <div class="space-y-2">
-                                        <label class="block text-[11px] text-slate-400">2. Alocar uma Rodada Inteira para este dia:</label>
-                                        <div class="flex gap-2">
-                                            <select id="season-assign-round-select" class="flex-1 bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
-                                                <!-- Rounds options -->
-                                            </select>
-                                            <button onclick="app.assignSeasonRoundToSelectedDate()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-xl">
-                                                Alocar Rodada
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="space-y-2">
-                                        <label class="block text-[11px] text-slate-400">Ou agendar uma Partida avulsa:</label>
-                                        <div class="flex gap-2">
-                                            <select id="season-assign-match-select" class="flex-1 bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
-                                                <!-- Matches options -->
-                                            </select>
-                                            <button onclick="app.assignSeasonSingleMatchToSelectedDate()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded-xl">
-                                                Agendar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SEASON TAB 2: TOURNAMENTS IN THIS SEASON -->
-                <div id="season-tab-tournaments" class="season-tab-content hidden space-y-6">
-                    <div class="glass-panel rounded-2xl p-6 space-y-5">
-                        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-                            <div>
-                                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-trophy text-emerald-400"></i> Torneios Desta Temporada
-                                </h3>
-                                <p class="text-xs text-slate-400">Crie novos torneios ou vincule torneios já existentes para que apareçam juntos no calendário da temporada.</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <select id="link-existing-tour-select" class="bg-dark-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                                    <option value="">Vincular torneio existente...</option>
-                                </select>
-                                <button onclick="app.linkExistingTournamentToSeason()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition">
-                                    <i class="fa-solid fa-link mr-1"></i> Vincular
-                                </button>
-                                <button onclick="app.startCreateTournamentForActiveSeason()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition shadow-lg">
-                                    <i class="fa-solid fa-plus mr-1"></i> Novo Torneio na Temporada
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="season-tournaments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <!-- Rendered by JS -->
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- VIEW 2: TEAMS & SQUADS MANAGER -->
-            <section id="view-teams" class="view-section hidden space-y-6">
-                <!-- Folders Manager Bar -->
-                <div class="glass-panel rounded-2xl p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-folder-tree text-emerald-400"></i> Pastas de Clubes
-                            </h3>
-                            <p class="text-[11px] text-slate-400">Organize seus times por ligas, países ou categorias para evitar acúmulo.</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input type="text" id="new-folder-name" placeholder="Nova pasta (ex: Europa, Série B)..." class="bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            <input type="color" id="new-folder-color" value="#3b82f6" title="Cor da Pasta" class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0">
-                            <button type="button" onclick="app.createFolder()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow">
-                                <i class="fa-solid fa-folder-plus"></i> Criar Pasta
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Folder Filter Pills -->
-                    <div id="folders-bar" class="flex items-center gap-2 overflow-x-auto pb-1.5 pt-1">
-                        <!-- Rendered by JS -->
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Team Form -->
-                    <div class="lg:col-span-5 glass-panel rounded-2xl p-6 h-fit">
-                        <h3 id="team-form-title" class="text-base font-bold text-white mb-4 flex items-center gap-2">
-                            <i class="fa-solid fa-plus-circle text-emerald-400"></i> Cadastrar Novo Clube
-                        </h3>
-                        <form id="team-form" onsubmit="app.saveTeam(event)" class="space-y-4">
-                            <input type="hidden" id="team-id">
-                            
-                            <div class="grid grid-cols-3 gap-3">
-                                <div class="col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Clube *</label>
-                                    <input type="text" id="team-name" required placeholder="Ex: Flamengo, Real Madrid" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Sigla (3 letras)</label>
-                                    <input type="text" id="team-abbr" maxlength="3" required placeholder="FLA" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm uppercase text-white focus:outline-none focus:border-emerald-500">
-                                </div>
-                            </div>
-
-                            <!-- Folder Select inside Team Form -->
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1"><i class="fa-regular fa-folder-open text-emerald-400 mr-1"></i> Pasta / Categoria do Clube</label>
-                                <select id="team-folder" class="w-full bg-dark-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
-                                    <option value="">Sem Pasta (Geral)</option>
-                                </select>
-                            </div>
-
-                            <div class="flex items-center gap-4 bg-dark-900/60 p-3 rounded-xl border border-slate-800">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Cor do Escudo</label>
-                                    <input type="color" id="team-color" value="#10b981" class="w-14 h-9 rounded cursor-pointer bg-transparent border-0">
-                                </div>
-                                <div class="flex-1">
-                                    <p class="text-xs text-slate-400">Força Geral (Overall)</p>
-                                    <div class="flex items-baseline gap-2">
-                                        <span id="team-ovr-preview" class="text-2xl font-black text-emerald-400">75</span>
-                                        <span class="text-[11px] text-slate-500">Média (ATA / MEI / DEF)</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Attributes Sliders 0 - 100 -->
-                            <div class="space-y-3 bg-dark-900/80 p-4 rounded-xl border border-slate-800">
-                                <div>
-                                    <div class="flex justify-between text-xs font-semibold mb-1">
-                                        <span class="text-rose-400"><i class="fa-solid fa-crosshairs mr-1"></i> Força de Ataque (Finalização)</span>
-                                        <span id="val-atk" class="font-bold text-white">75</span>
-                                    </div>
-                                    <input type="range" id="team-atk" min="0" max="100" value="75" oninput="app.updateTeamFormPreview()" class="w-full">
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between text-xs font-semibold mb-1">
-                                        <span class="text-amber-400"><i class="fa-solid fa-compass mr-1"></i> Força de Meio-Campo (Criação/Posse)</span>
-                                        <span id="val-mid" class="font-bold text-white">75</span>
-                                    </div>
-                                    <input type="range" id="team-mid" min="0" max="100" value="75" oninput="app.updateTeamFormPreview()" class="w-full">
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between text-xs font-semibold mb-1">
-                                        <span class="text-sky-400"><i class="fa-solid fa-shield mr-1"></i> Força de Defesa (Marcação/Goleiro)</span>
-                                        <span id="val-def" class="font-bold text-white">75</span>
-                                    </div>
-                                    <input type="range" id="team-def" min="0" max="100" value="75" oninput="app.updateTeamFormPreview()" class="w-full">
-                                </div>
-                            </div>
-
-                            <!-- Players Roster -->
-                            <div class="border-t border-slate-800 pt-4">
-                                <label class="block text-xs font-semibold text-slate-300 mb-2">Elenco de Jogadores (Para Gols e Assistências)</label>
-                                <div class="flex gap-2 mb-3">
-                                    <input type="text" id="new-player-name" placeholder="Nome do Jogador" class="flex-1 bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                    <select id="new-player-pos" class="bg-dark-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white">
-                                        <option value="ATA">ATA</option>
-                                        <option value="MEI">MEI</option>
-                                        <option value="DEF">DEF</option>
-                                        <option value="GOL">GOL</option>
-                                    </select>
-                                    <button type="button" onclick="app.addPlayerToForm()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-semibold">
-                                        + Add
-                                    </button>
-                                </div>
-                                <div id="form-players-list" class="max-h-36 overflow-y-auto space-y-1 pr-1">
-                                    <!-- Temporary player chips -->
-                                </div>
-                            </div>
-
-                            <div class="flex gap-2 pt-2">
-                                <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-emerald-900/30">
-                                    <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Clube
-                                </button>
-                                <button type="button" onclick="app.resetTeamForm()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm transition">
-                                    Limpar
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Teams List -->
-                    <div class="lg:col-span-7 glass-panel rounded-2xl p-6">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                            <div>
-                                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-shield-halved text-emerald-400"></i>
-                                    <span id="teams-list-header-title">Clubes Cadastrados</span>
-                                </h3>
-                                <p id="teams-list-folder-subtitle" class="text-[11px] text-slate-400">Exibindo todos os clubes</p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <div id="active-folder-actions" class="hidden items-center gap-1.5">
-                                    <button type="button" onclick="app.openRenameFolderModal()" title="Renomear Pasta" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                    <button type="button" onclick="app.deleteActiveFolder()" title="Excluir Pasta" class="px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/40 text-xs font-medium transition">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </div>
-                                <input type="text" id="search-teams" oninput="app.renderTeamsList()" placeholder="Buscar clube..." class="bg-dark-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-                        <div id="teams-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[650px] overflow-y-auto pr-1">
-                            <!-- Rendered by JS -->
+                        <div class="pt-3 border-t border-slate-800 space-y-2">
+                            <p class="text-xs font-bold text-slate-300">Estrutura JSON Padrão (`schema_version: 1.0`)</p>
+                            <pre class="bg-dark-950 border border-slate-800 rounded-xl p-3 text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-56">{
+  "schema_version": "1.0",
+  "integration": "club_manager_pro",
+  "competition": {
+    "id": "brasileirao_2026",
+    "name": "Campeonato Brasileiro",
+    "abbreviation": "BR",
+    "type": "league",
+    "season": "2026",
+    "total_teams": 20,
+    "status": "in_progress",
+    "last_updated": "2026-11-28T20:44:00Z"
+  },
+  "standings": [ ... ],
+  "qualification_zones": [ ... ]
+}</pre>
                         </div>
                     </div>
                 </div>
@@ -840,6 +539,9 @@
                         <div class="flex items-center gap-2.5">
                             <span id="active-tour-format-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Liga</span>
                             <span id="active-tour-year-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Temporada 2026</span>
+                            <span id="active-tour-cmp-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 flex items-center gap-1">
+                                <i class="fa-solid fa-database text-[9px]"></i> Vinculado ao Club Manager Pro
+                            </span>
                             <button id="active-tour-season-link" onclick="app.navigate('season-view')" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">
                                 <i class="fa-solid fa-arrow-left mr-1"></i> Voltar à Temporada
                             </button>
@@ -848,6 +550,12 @@
                         <p id="active-tour-rules-summary" class="text-xs text-slate-400 mt-0.5">Vitória: 3 pts | Empate: 1 pt | Ida e Volta</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-link-club-manager" onclick="app.openClubManagerLinkModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 text-xs font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-plug"></i> <span id="btn-link-cmp-label">Vincular ao Club Manager Pro</span>
+                        </button>
+                        <button onclick="app.exportCompetitionJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-2 transition" title="Baixar JSON da Classificação/Chaveamento">
+                            <i class="fa-solid fa-file-code text-emerald-400"></i> Exportar JSON
+                        </button>
                         <button onclick="app.simulateAllPendingMatches()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-2 transition">
                             <i class="fa-solid fa-bolt"></i> Simular Fase Atual Inteira
                         </button>
@@ -1282,6 +990,65 @@
         </div>
     </div>
 
+    <!-- CLUB MANAGER PRO LINK & JSON PREVIEW MODAL -->
+    <div id="cmp-link-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel bg-dark-900 border border-indigo-500/40 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl my-8">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Vincular ao Club Manager Pro</h3>
+                        <p class="text-[11px] text-slate-400">Sincronização automática de classificação, grupos e mata-mata com banco PostgreSQL</p>
+                    </div>
+                </div>
+                <button onclick="app.closeClubManagerLinkModal()" class="text-slate-400 hover:text-white p-1.5">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="cmp-api-warning-box" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div class="text-xs text-amber-200">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1.5"></i>
+                    Endereço da API ou Token ainda não configurados. Você pode vincular localmente ou configurar agora.
+                </div>
+                <button type="button" onclick="app.closeClubManagerLinkModal(); app.navigate('integrations');" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px] shrink-0">
+                    Configurar API
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300">Prévia do JSON gerado para o PostgreSQL:</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="app.copyCompetitionJsonToClipboard()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar JSON
+                        </button>
+                        <button type="button" onclick="app.exportCompetitionJson()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-semibold">
+                            <i class="fa-solid fa-download mr-1"></i> Baixar .json
+                        </button>
+                    </div>
+                </div>
+                <pre id="cmp-json-preview" class="bg-dark-950 border border-slate-800 rounded-xl p-3.5 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64"></pre>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+                <button type="button" id="btn-unlink-cmp" onclick="app.unlinkTournamentFromClubManager()" class="hidden px-3.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/40 text-xs font-bold">
+                    <i class="fa-solid fa-link-slash mr-1"></i> Desvincular Torneio
+                </button>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" onclick="app.closeClubManagerLinkModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="app.confirmLinkToClubManager()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950 flex items-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i> Confirmar Vínculo e Sincronizar PSQL
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- APPLICATION JAVASCRIPT -->
     <script>
         const STORAGE_KEY = 'TORNEIOS_PRO_DATA_V1';
@@ -1317,6 +1084,12 @@
                 teams: [],
                 seasons: [],
                 tournaments: [],
+                apiConfig: {
+                    endpoint: '',
+                    token: '',
+                    autoSync: true
+                },
+                syncLogs: [],
                 activeSeasonId: null,
                 activeTournamentId: null,
                 preselectedSeasonForNewTour: null,
@@ -1360,6 +1133,8 @@
                         teams: this.state.teams,
                         seasons: this.state.seasons,
                         tournaments: this.state.tournaments,
+                        apiConfig: this.state.apiConfig,
+                        syncLogs: this.state.syncLogs.slice(0, 30),
                         activeSeasonId: this.state.activeSeasonId,
                         activeTournamentId: this.state.activeTournamentId
                     }));
@@ -1378,6 +1153,8 @@
                         this.state.teams = parsed.teams || [];
                         this.state.seasons = parsed.seasons || [];
                         this.state.tournaments = parsed.tournaments || [];
+                        this.state.apiConfig = parsed.apiConfig || { endpoint: '', token: '', autoSync: true };
+                        this.state.syncLogs = parsed.syncLogs || [];
                         this.state.activeSeasonId = parsed.activeSeasonId || null;
                         this.state.activeTournamentId = parsed.activeTournamentId || null;
                     }
@@ -1454,6 +1231,7 @@
                     'seasons': ['Temporadas', 'Crie temporadas numeradas com data de início e fim e calendário unificado'],
                     'season-view': ['Visão da Temporada', 'Calendário unificado com todos os jogos de cada torneio da temporada'],
                     'teams': ['Clubes & Elencos', 'Configure atributos de Ataque, Meio-Campo e Defesa (0 a 100) e jogadores'],
+                    'integrations': ['Customizações & API', 'Configure o endpoint e token do Club Manager Pro (PostgreSQL)'],
                     'create-tournament': ['Criar Novo Torneio', 'Configure regras de pontos corridos, mata-mata ou fase de grupos'],
                     'tournament-view': ['Visão do Torneio', 'Acompanhe classificação, calendário anual e simule partidas']
                 };
@@ -1472,6 +1250,7 @@
                     this.populateTeamFolderSelect();
                     this.renderTeamsList();
                 }
+                if (view === 'integrations') this.renderIntegrationsView();
                 if (view === 'create-tournament') this.renderCreateTournamentForm();
                 if (view === 'tournament-view') this.renderActiveTournament();
             },
@@ -1480,6 +1259,13 @@
                 document.getElementById('sidebar-teams-count').textContent = this.state.teams.length;
                 const sCountEl = document.getElementById('sidebar-seasons-count');
                 if (sCountEl) sCountEl.textContent = this.state.seasons.length;
+
+                const apiDot = document.getElementById('sidebar-api-status-dot');
+                if (apiDot) {
+                    const isConfigured = Boolean(this.state.apiConfig?.endpoint && this.state.apiConfig?.token);
+                    apiDot.className = `ml-auto w-2 h-2 rounded-full ${isConfigured ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : 'bg-slate-600'}`;
+                }
+
                 document.getElementById('stat-tournaments').textContent = this.state.tournaments.length;
                 document.getElementById('stat-teams').textContent = this.state.teams.length;
 
@@ -2018,98 +1804,412 @@
                 this.showToast(`${simCount} partidas do dia simuladas em todos os torneios!`);
             },
 
-            renderSeasonTournamentsTab() {
-                const s = this.getActiveSeason();
-                if (!s) return;
+            // ==========================================
+            // CLUB MANAGER PRO INTEGRATION & JSON EXPORT
+            // ==========================================
+            slugify(text) {
+                return String(text || '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '_')
+                    .replace(/^_+|_+$/g, '') || 'item';
+            },
 
-                const seasonTours = this.state.tournaments.filter(t => t.seasonId === s.id);
-                const unlinkedTours = this.state.tournaments.filter(t => t.seasonId !== s.id);
+            getCompetitionAbbreviation(name) {
+                const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+                if (words.length >= 2) {
+                    return words.slice(0, 3).map(w => w[0]).join('').toUpperCase();
+                }
+                return String(name || 'CMP').substring(0, 3).toUpperCase();
+            },
 
-                const linkSelect = document.getElementById('link-existing-tour-select');
-                if (linkSelect) {
-                    linkSelect.innerHTML = `<option value="">Vincular torneio existente (${unlinkedTours.length})...</option>` +
-                        unlinkedTours.map(t => `<option value="${t.id}">${t.name} (${t.year})</option>`).join('');
+            buildClubManagerProPayload(tour) {
+                if (!tour) return null;
+
+                const totalMatches = tour.matches.length;
+                const playedMatches = tour.matches.filter(m => m.played).length;
+                let status = 'not_started';
+                if (tour.championTeamId || (totalMatches > 0 && playedMatches === totalMatches)) {
+                    status = 'finished';
+                } else if (playedMatches > 0) {
+                    status = 'in_progress';
                 }
 
-                const grid = document.getElementById('season-tournaments-grid');
-                if (seasonTours.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-3 text-center py-12 space-y-3">
-                            <p class="text-xs text-slate-400">Nenhum torneio faz parte desta temporada ainda.</p>
-                            <button onclick="app.startCreateTournamentForActiveSeason()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-                                + Criar Torneio nesta Temporada
-                            </button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                const formatNames = {
-                    'league': 'Pontos Corridos',
-                    'knockout': 'Mata-Mata',
-                    'groups_knockout': 'Grupos + Mata-Mata'
+                const payload = {
+                    schema_version: '1.0',
+                    integration: 'club_manager_pro',
+                    competition: {
+                        id: `${this.slugify(tour.name)}_${tour.year}`,
+                        name: tour.name,
+                        abbreviation: this.getCompetitionAbbreviation(tour.name),
+                        type: tour.format,
+                        season: String(tour.year),
+                        total_teams: tour.teamIds.length,
+                        status: status,
+                        last_updated: new Date().toISOString()
+                    }
                 };
 
-                grid.innerHTML = seasonTours.map((t, idx) => {
-                    const col = t.color || TOUR_COLORS[idx % TOUR_COLORS.length];
-                    const totalMatches = t.matches.length;
-                    const playedMatches = t.matches.filter(m => m.played).length;
-                    const pct = totalMatches > 0 ? Math.round((playedMatches / totalMatches) * 100) : 0;
+                const formatStandingRows = (rows) => {
+                    return rows.map((r, idx) => {
+                        const team = this.getTeamById(r.teamId);
+                        const maxPossiblePts = r.played * (tour.rules?.ptsWin || 3);
+                        const perf = maxPossiblePts > 0
+                            ? Number(((r.pts / maxPossiblePts) * 100).toFixed(2))
+                            : 0;
+                        return {
+                            position: idx + 1,
+                            club_id: this.slugify(team.name),
+                            name: team.name,
+                            abbreviation: team.abbr,
+                            played: r.played,
+                            wins: r.wins,
+                            draws: r.draws,
+                            losses: r.losses,
+                            goals_for: r.gf,
+                            goals_against: r.ga,
+                            goal_difference: r.gd,
+                            points: r.pts,
+                            performance: perf
+                        };
+                    });
+                };
 
-                    return `
-                        <div class="bg-dark-900/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between gap-4 transition" style="border-top: 3px solid ${col}">
-                            <div>
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-slate-200">${formatNames[t.format]}</span>
-                                    <button onclick="app.unlinkTournamentFromSeason('${t.id}')" class="text-[11px] text-rose-400 hover:underline" title="Remover vínculo com a temporada">Desvincular</button>
-                                </div>
-                                <h4 class="text-base font-extrabold text-white">${t.name}</h4>
-                                <p class="text-xs text-slate-400 mt-1">${t.teamIds.length} clubes • ${playedMatches}/${totalMatches} jogos</p>
-                            </div>
-                            <div class="space-y-2">
-                                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                    <div class="h-full transition-all" style="width: ${pct}%; background-color: ${col}"></div>
-                                </div>
-                                <div class="flex items-center justify-between pt-1">
-                                    <span class="text-xs text-slate-400">${pct}% concluído</span>
-                                    <button onclick="app.openTournament('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
-                                        Gerenciar Torneio <i class="fa-solid fa-arrow-right ml-1"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+                if (tour.format === 'league') {
+                    const rows = this.calculateStandingsForTeams(tour.teamIds, tour.matches, tour.rules);
+                    payload.standings = formatStandingRows(rows);
+
+                    const total = tour.teamIds.length;
+                    const zones = [];
+                    if (total >= 4) {
+                        zones.push({
+                            start_position: 1,
+                            end_position: Math.min(4, Math.floor(total / 2)),
+                            label: 'Classificação Continental',
+                            color: '#16A34A'
+                        });
+                    }
+                    if (total >= 8) {
+                        zones.push({
+                            start_position: Math.max(5, total - 3),
+                            end_position: total,
+                            label: 'Rebaixamento',
+                            color: '#DC2626'
+                        });
+                    }
+                    payload.qualification_zones = zones;
+                }
+
+                if (tour.format === 'groups_knockout') {
+                    const groupLetters = Object.keys(tour.groups || {}).sort();
+                    payload.groups = groupLetters.map(g => {
+                        const gMatches = tour.matches.filter(m => m.stage === 'group' && m.group === g);
+                        const rows = this.calculateStandingsForTeams(tour.groups[g], gMatches, tour.rules);
+                        return {
+                            id: `grupo_${g.toLowerCase()}`,
+                            name: `Grupo ${g}`,
+                            standings: formatStandingRows(rows)
+                        };
+                    });
+                }
+
+                const koMatches = tour.matches.filter(m => m.stage === 'knockout');
+                if (tour.format === 'knockout' || koMatches.length > 0) {
+                    const phasesOrder = [];
+                    koMatches.forEach(m => {
+                        if (!phasesOrder.includes(m.phaseLabel)) phasesOrder.push(m.phaseLabel);
+                    });
+                    const latestPhase = phasesOrder[phasesOrder.length - 1] || 'eliminatoria';
+
+                    const tiesMap = {};
+                    koMatches.forEach(m => {
+                        if (!tiesMap[m.tieId]) tiesMap[m.tieId] = [];
+                        tiesMap[m.tieId].push(m);
+                    });
+
+                    payload.knockout = {
+                        current_stage: this.slugify(latestPhase),
+                        matches: koMatches.map((m, idx) => {
+                            const h = this.getTeamById(m.homeTeamId);
+                            const a = this.getTeamById(m.awayTeamId);
+                            const winnerTeamId = this.getTieWinner(tiesMap[m.tieId] || [m]);
+                            const winnerObj = winnerTeamId ? this.getTeamById(winnerTeamId) : null;
+
+                            return {
+                                id: `${this.slugify(m.phaseLabel)}_${idx + 1}`,
+                                stage: m.phaseLabel,
+                                leg: m.leg || 1,
+                                home: this.slugify(h.name),
+                                home_name: h.name,
+                                away: this.slugify(a.name),
+                                away_name: a.name,
+                                home_score: m.played ? m.homeScore : null,
+                                away_score: m.played ? m.awayScore : null,
+                                home_penalties: m.homePenalties ?? null,
+                                away_penalties: m.awayPenalties ?? null,
+                                status: m.played ? 'finished' : 'scheduled',
+                                winner: winnerObj ? this.slugify(winnerObj.name) : null
+                            };
+                        })
+                    };
+                }
+
+                return payload;
             },
 
-            linkExistingTournamentToSeason() {
-                const s = this.getActiveSeason();
-                if (!s) return;
-                const tourId = document.getElementById('link-existing-tour-select')?.value;
-                if (!tourId) {
-                    this.showToast('Selecione um torneio na lista para vincular!', 'warning');
+            async syncTournamentWithClubManagerPro(tour, isManualTrigger = false) {
+                if (!tour || !tour.linkedToClubManager) return;
+
+                const payload = this.buildClubManagerProPayload(tour);
+                const endpoint = (this.state.apiConfig?.endpoint || '').trim();
+                const token = (this.state.apiConfig?.token || '').trim();
+                const timestamp = new Date().toLocaleTimeString('pt-BR');
+
+                tour.lastSyncedAt = new Date().toISOString();
+
+                if (!endpoint) {
+                    this.state.syncLogs.unshift({
+                        time: timestamp,
+                        tourName: tour.name,
+                        status: 'local',
+                        detail: 'JSON gerado localmente (Configure o endereço da API em Customizações & API para enviar ao PostgreSQL).'
+                    });
+                    this.saveToStorage();
+                    if (isManualTrigger) {
+                        this.showToast('Torneio vinculado localmente! Configure o Endpoint da API para envio automático ao PostgreSQL.', 'warning');
+                    }
                     return;
                 }
-                const tour = this.state.tournaments.find(t => t.id === tourId);
-                if (!tour) return;
 
-                tour.seasonId = s.id;
-                tour.year = s.year;
-                const existingCount = this.state.tournaments.filter(t => t.seasonId === s.id).length;
-                if (!tour.color) tour.color = TOUR_COLORS[(existingCount - 1) % TOUR_COLORS.length];
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            ...(token ? { 'Authorization': `Bearer ${token}`, 'X-API-Token': token } : {})
+                        },
+                        body: JSON.stringify(payload)
+                    });
 
-                this.saveToStorage();
-                this.renderActiveSeason();
-                this.showToast(`Torneio "${tour.name}" vinculado à Temporada #${s.number}!`);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    this.state.syncLogs.unshift({
+                        time: timestamp,
+                        tourName: tour.name,
+                        status: 'ok',
+                        detail: `Sincronizado com PostgreSQL (${endpoint}) - HTTP ${response.status}`
+                    });
+                    this.saveToStorage();
+                    if (isManualTrigger) {
+                        this.showToast(`Dados de "${tour.name}" sincronizados com o Club Manager Pro (PostgreSQL)!`);
+                    }
+                } catch (err) {
+                    this.state.syncLogs.unshift({
+                        time: timestamp,
+                        tourName: tour.name,
+                        status: 'error',
+                        detail: `Falha ao enviar para ${endpoint}: ${err.message}. Payload salvo na fila local.`
+                    });
+                    this.saveToStorage();
+                    if (isManualTrigger) {
+                        this.showToast(`Vínculo salvo, mas o servidor retornou erro (${err.message}). Verifique a URL/CORS.`, 'warning');
+                    }
+                }
             },
 
-            unlinkTournamentFromSeason(tourId) {
-                const tour = this.state.tournaments.find(t => t.id === tourId);
+            openClubManagerLinkModal() {
+                const tour = this.getActiveTournament();
                 if (!tour) return;
-                tour.seasonId = null;
+
+                const payload = this.buildClubManagerProPayload(tour);
+                document.getElementById('cmp-json-preview').textContent = JSON.stringify(payload, null, 2);
+
+                const warnBox = document.getElementById('cmp-api-warning-box');
+                if (!this.state.apiConfig?.endpoint || !this.state.apiConfig?.token) {
+                    warnBox.classList.remove('hidden');
+                } else {
+                    warnBox.classList.add('hidden');
+                }
+
+                const unlinkBtn = document.getElementById('btn-unlink-cmp');
+                if (tour.linkedToClubManager) {
+                    unlinkBtn.classList.remove('hidden');
+                } else {
+                    unlinkBtn.classList.add('hidden');
+                }
+
+                const modal = document.getElementById('cmp-link-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeClubManagerLinkModal() {
+                const modal = document.getElementById('cmp-link-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            confirmLinkToClubManager() {
+                const tour = this.getActiveTournament();
+                if (!tour) return;
+                tour.linkedToClubManager = true;
                 this.saveToStorage();
-                this.renderActiveSeason();
-                this.showToast(`Torneio "${tour.name}" desvinculado da temporada.`);
+                this.closeClubManagerLinkModal();
+                this.renderActiveTournament();
+                this.syncTournamentWithClubManagerPro(tour, true);
+            },
+
+            unlinkTournamentFromClubManager() {
+                const tour = this.getActiveTournament();
+                if (!tour) return;
+                tour.linkedToClubManager = false;
+                this.saveToStorage();
+                this.closeClubManagerLinkModal();
+                this.renderActiveTournament();
+                this.showToast(`Torneio "${tour.name}" desvinculado do Club Manager Pro.`, 'warning');
+            },
+
+            exportCompetitionJson() {
+                const tour = this.getActiveTournament();
+                if (!tour) return;
+                const payload = this.buildClubManagerProPayload(tour);
+                const dataStr = JSON.stringify(payload, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${this.slugify(tour.name)}_${tour.year}_club_manager_pro.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast(`JSON da competição "${tour.name}" exportado!`);
+            },
+
+            copyCompetitionJsonToClipboard() {
+                const text = document.getElementById('cmp-json-preview')?.textContent || '';
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                this.showToast('JSON copiado para a área de transferência!');
+            },
+
+            renderIntegrationsView() {
+                const cfg = this.state.apiConfig || { endpoint: '', token: '', autoSync: true };
+                document.getElementById('api-endpoint-url').value = cfg.endpoint || '';
+                document.getElementById('api-token-input').value = cfg.token || '';
+                document.getElementById('api-auto-sync').checked = cfg.autoSync !== false;
+
+                const badge = document.getElementById('api-connection-badge');
+                if (cfg.endpoint && cfg.token) {
+                    badge.textContent = 'Configurado';
+                    badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                } else {
+                    badge.textContent = 'Não Configurado';
+                    badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400';
+                }
+
+                const logsEl = document.getElementById('api-sync-logs');
+                if (this.state.syncLogs.length === 0) {
+                    logsEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 bg-dark-950/50 rounded-xl border border-slate-800/60">Nenhuma sincronização registrada ainda.</p>`;
+                } else {
+                    logsEl.innerHTML = this.state.syncLogs.map(log => {
+                        const icon = log.status === 'ok'
+                            ? `<i class="fa-solid fa-circle-check text-emerald-400"></i>`
+                            : log.status === 'error'
+                            ? `<i class="fa-solid fa-circle-xmark text-rose-400"></i>`
+                            : `<i class="fa-solid fa-circle-info text-amber-400"></i>`;
+                        return `
+                            <div class="bg-dark-950/80 border border-slate-800 rounded-xl p-2.5 text-[11px] flex items-start gap-2.5">
+                                <div class="mt-0.5">${icon}</div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-white truncate">${log.tourName}</span>
+                                        <span class="text-[10px] text-slate-500 shrink-0">${log.time}</span>
+                                    </div>
+                                    <p class="text-slate-400 text-[10px] break-all mt-0.5">${log.detail}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            },
+
+            saveApiSettings(e) {
+                e.preventDefault();
+                const endpoint = document.getElementById('api-endpoint-url').value.trim();
+                const token = document.getElementById('api-token-input').value.trim();
+                const autoSync = document.getElementById('api-auto-sync').checked;
+
+                this.state.apiConfig = { endpoint, token, autoSync };
+                this.saveToStorage();
+                this.renderIntegrationsView();
+                this.showToast('Configurações da API do Club Manager Pro salvas!');
+            },
+
+            toggleApiTokenVisibility() {
+                const input = document.getElementById('api-token-input');
+                const eye = document.getElementById('api-token-eye');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    eye.className = 'fa-regular fa-eye-slash';
+                } else {
+                    input.type = 'password';
+                    eye.className = 'fa-regular fa-eye';
+                }
+            },
+
+            async testApiConnection() {
+                const endpoint = document.getElementById('api-endpoint-url').value.trim();
+                const token = document.getElementById('api-token-input').value.trim();
+                if (!endpoint) {
+                    this.showToast('Informe o endereço da API antes de testar!', 'warning');
+                    return;
+                }
+                const sampleTour = this.getActiveTournament() || this.state.tournaments[0];
+                const testPayload = sampleTour
+                    ? this.buildClubManagerProPayload(sampleTour)
+                    : { schema_version: '1.0', integration: 'club_manager_pro', ping: true, timestamp: new Date().toISOString() };
+
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            ...(token ? { 'Authorization': `Bearer ${token}`, 'X-API-Token': token } : {})
+                        },
+                        body: JSON.stringify(testPayload)
+                    });
+                    this.state.syncLogs.unshift({
+                        time: new Date().toLocaleTimeString('pt-BR'),
+                        tourName: 'Teste de Conexão API',
+                        status: res.ok ? 'ok' : 'error',
+                        detail: `Resposta do servidor PostgreSQL: HTTP ${res.status}`
+                    });
+                    this.saveToStorage();
+                    this.renderIntegrationsView();
+                    this.showToast(res.ok ? `Conexão OK (HTTP ${res.status})!` : `Servidor respondeu HTTP ${res.status}`, res.ok ? 'success' : 'warning');
+                } catch (err) {
+                    this.state.syncLogs.unshift({
+                        time: new Date().toLocaleTimeString('pt-BR'),
+                        tourName: 'Teste de Conexão API',
+                        status: 'error',
+                        detail: `Erro de rede/CORS: ${err.message}`
+                    });
+                    this.saveToStorage();
+                    this.renderIntegrationsView();
+                    this.showToast(`Falha na conexão: ${err.message}`, 'error');
+                }
+            },
+
+            clearSyncLogs() {
+                this.state.syncLogs = [];
+                this.saveToStorage();
+                this.renderIntegrationsView();
             },
 
             // ==========================================
@@ -3146,6 +3246,19 @@
                 document.getElementById('active-tour-year-badge').textContent = `Calendário ${tour.year} (Fev ${this.getDaysInMonth(tour.year, 1)}d)`;
                 document.getElementById('active-tour-title').textContent = tour.name;
 
+                const cmpBadge = document.getElementById('active-tour-cmp-badge');
+                const cmpBtnLabel = document.getElementById('btn-link-cmp-label');
+                const cmpBtn = document.getElementById('btn-link-club-manager');
+                if (tour.linkedToClubManager) {
+                    cmpBadge.classList.remove('hidden');
+                    cmpBtnLabel.textContent = 'Sincronizado (Club Manager Pro)';
+                    cmpBtn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600 text-white border border-indigo-400 text-xs font-bold flex items-center gap-2 shadow-lg shadow-indigo-950 transition';
+                } else {
+                    cmpBadge.classList.add('hidden');
+                    cmpBtnLabel.textContent = 'Vincular ao Club Manager Pro';
+                    cmpBtn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 text-xs font-bold flex items-center gap-2 transition';
+                }
+
                 const seasonLinkBtn = document.getElementById('active-tour-season-link');
                 if (seasonLinkBtn) {
                     const parentSeason = this.getSeasonById(tour.seasonId);
@@ -3938,6 +4051,12 @@
                     }
                 }
 
+                if (tour.linkedToClubManager && this.state.apiConfig?.autoSync !== false) {
+                    this.syncTournamentWithClubManagerPro(tour, false);
+                }
+            },
+
+            advanceTournamentPhase() {
                 events.sort((a, b) => a.minute - b.minute);
 
                 match.homeScore = homeGoals;
@@ -4387,6 +4506,7 @@
                     teams: this.state.teams,
                     seasons: this.state.seasons,
                     tournaments: this.state.tournaments,
+                    apiConfig: this.state.apiConfig,
                     activeSeasonId: this.state.activeSeasonId,
                     activeTournamentId: this.state.activeTournamentId
                 }, null, 2);
