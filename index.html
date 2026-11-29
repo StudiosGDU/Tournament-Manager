@@ -1962,7 +1962,14 @@
                 if (!tour || !tour.linkedToClubManager) return;
 
                 const payload = this.buildClubManagerProPayload(tour);
-                const endpoint = (this.state.apiConfig?.endpoint || '').trim();
+                const baseUrl = (this.state.apiConfig?.endpoint || '')
+                 .trim()
+                .replace(/\/+$/, '');
+
+                const competitionId = payload.competition.id;
+                const season = payload.competition.season;
+
+                const endpoint = `${baseUrl}/api/competitions/${encodeURIComponent(competitionId)}/seasons/${encodeURIComponent(season)}/standings`;
                 const token = (this.state.apiConfig?.token || '').trim();
                 const timestamp = new Date().toLocaleTimeString('pt-BR');
 
