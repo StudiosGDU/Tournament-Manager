@@ -1991,7 +1991,7 @@
 
                 try {
                     const response = await fetch(endpoint, {
-                        method: 'POST',
+                        method: 'PUT',
                         headers: {
                             'Content-Type': 'application/json',
                             ...(token ? { 'Authorization': `Bearer ${token}`, 'X-API-Token': token } : {})
