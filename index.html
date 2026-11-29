@@ -1958,74 +1958,103 @@
                 return payload;
             },
 
-            async syncTournamentWithClubManagerPro(tour, isManualTrigger = false) {
+           
+        async syncTournamentWithClubManagerPro(tour, isManualTrigger = false) {
                 if (!tour || !tour.linkedToClubManager) return;
-
+            
                 const payload = this.buildClubManagerProPayload(tour);
+            
                 const baseUrl = (this.state.apiConfig?.endpoint || '')
-                 .trim()
-                .replace(/\/+$/, '');
-
-                const competitionId = payload.competition.id;
-                const season = payload.competition.season;
-
-                const endpoint = `${baseUrl}/api/competitions/${encodeURIComponent(competitionId)}/seasons/${encodeURIComponent(season)}/standings`;
+                    .trim()
+                    .replace(/\/+$/, '');
+            
                 const token = (this.state.apiConfig?.token || '').trim();
                 const timestamp = new Date().toLocaleTimeString('pt-BR');
-
-                tour.lastSyncedAt = new Date().toISOString();
-
-                if (!endpoint) {
+            
+                if (!baseUrl) {
                     this.state.syncLogs.unshift({
                         time: timestamp,
                         tourName: tour.name,
                         status: 'local',
-                        detail: 'JSON gerado localmente (Configure o endereço da API em Customizações & API para enviar ao PostgreSQL).'
+                        detail: 'JSON gerado localmente. Configure o Endpoint da API para sincronizar.'
                     });
+            
                     this.saveToStorage();
+            
                     if (isManualTrigger) {
-                        this.showToast('Torneio vinculado localmente! Configure o Endpoint da API para envio automático ao PostgreSQL.', 'warning');
+                        this.showToast(
+                            'Configure o Endpoint da API para sincronizar.',
+                            'warning'
+                        );
                     }
                     return;
                 }
-
+            
+                if (!token) {
+                    this.showToast('Configure o token da API!', 'warning');
+                    return;
+                }
+            
+                const competitionId = payload.competition.id;
+                const season = payload.competition.season;
+            
+                const endpoint =
+                    `${baseUrl}/api/competitions/${encodeURIComponent(competitionId)}` +
+                    `/seasons/${encodeURIComponent(season)}/standings`;
+            
+                tour.lastSyncedAt = new Date().toISOString();
+            
                 try {
                     const response = await fetch(endpoint, {
                         method: 'PUT',
                         headers: {
                             'Content-Type': 'application/json',
-                            ...(token ? { 'Authorization': `Bearer ${token}`, 'X-API-Token': token } : {})
+                            'Authorization': `Bearer ${token}`
                         },
                         body: JSON.stringify(payload)
                     });
-
+            
                     if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
+                        const errorText = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errorText}`);
                     }
-
+            
+                    const result = await response.json();
+            
                     this.state.syncLogs.unshift({
                         time: timestamp,
                         tourName: tour.name,
                         status: 'ok',
-                        detail: `Sincronizado com PostgreSQL (${endpoint}) - HTTP ${response.status}`
+                        detail: `Sincronizado com PostgreSQL. HTTP ${response.status}`
                     });
+            
                     this.saveToStorage();
+            
                     if (isManualTrigger) {
-                        this.showToast(`Dados de "${tour.name}" sincronizados com o Club Manager Pro (PostgreSQL)!`);
+                        this.showToast(
+                            `Dados de "${tour.name}" sincronizados com sucesso!`
+                        );
                     }
+            
                 } catch (err) {
                     this.state.syncLogs.unshift({
                         time: timestamp,
                         tourName: tour.name,
                         status: 'error',
-                        detail: `Falha ao enviar para ${endpoint}: ${err.message}. Payload salvo na fila local.`
+                        detail: `Falha ao enviar: ${err.message}`
                     });
+            
                     this.saveToStorage();
+            
                     if (isManualTrigger) {
-                        this.showToast(`Vínculo salvo, mas o servidor retornou erro (${err.message}). Verifique a URL/CORS.`, 'warning');
+                        this.showToast(
+                            `Falha na sincronização: ${err.message}`,
+                            'warning'
+                        );
                     }
                 }
             },
+
 
             openClubManagerLinkModal() {
                 const tour = this.getActiveTournament();
@@ -2170,48 +2199,61 @@
                 }
             },
 
-            async testApiConnection() {
-                const endpoint = document.getElementById('api-endpoint-url').value.trim();
-                const token = document.getElementById('api-token-input').value.trim();
-                if (!endpoint) {
-                    this.showToast('Informe o endereço da API antes de testar!', 'warning');
-                    return;
-                }
-                const sampleTour = this.getActiveTournament() || this.state.tournaments[0];
-                const testPayload = sampleTour
-                    ? this.buildClubManagerProPayload(sampleTour)
-                    : { schema_version: '1.0', integration: 'club_manager_pro', ping: true, timestamp: new Date().toISOString() };
+            
+                async testApiConnection() {
+                    const endpoint = document.getElementById('api-endpoint-url')
+                        .value.trim().replace(/\/+$/, '');
+                
+                    if (!endpoint) {
+                        this.showToast(
+                            'Informe o endereço da API antes de testar!',
+                            'warning'
+                        );
+                        return;
+                    }
+                
+                    try {
+                        const res = await fetch(`${endpoint}/`, {
+                            method: 'GET'
+                        });
+                
+                        const data = await res.json();
+                
+                        this.state.syncLogs.unshift({
+                            time: new Date().toLocaleTimeString('pt-BR'),
+                            tourName: 'Teste de Conexão API',
+                            status: res.ok ? 'ok' : 'error',
+                            detail: `Servidor: ${data.server || 'Desconhecido'} | HTTP ${res.status}`
+                        });
+                
+                        this.saveToStorage();
+                        this.renderIntegrationsView();
+                
+                        this.showToast(
+                            res.ok
+                                ? 'Conexão com a API estabelecida!'
+                                : `Servidor respondeu HTTP ${res.status}`,
+                            res.ok ? 'success' : 'warning'
+                        );
+                
+                    } catch (err) {
+                        this.state.syncLogs.unshift({
+                            time: new Date().toLocaleTimeString('pt-BR'),
+                            tourName: 'Teste de Conexão API',
+                            status: 'error',
+                            detail: `Erro de rede/CORS: ${err.message}`
+                        });
+                
+                        this.saveToStorage();
+                        this.renderIntegrationsView();
+                
+                        this.showToast(
+                            `Falha na conexão: ${err.message}`,
+                            'error'
+                        );
+                    }
+                },
 
-                try {
-                    const res = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            ...(token ? { 'Authorization': `Bearer ${token}`, 'X-API-Token': token } : {})
-                        },
-                        body: JSON.stringify(testPayload)
-                    });
-                    this.state.syncLogs.unshift({
-                        time: new Date().toLocaleTimeString('pt-BR'),
-                        tourName: 'Teste de Conexão API',
-                        status: res.ok ? 'ok' : 'error',
-                        detail: `Resposta do servidor PostgreSQL: HTTP ${res.status}`
-                    });
-                    this.saveToStorage();
-                    this.renderIntegrationsView();
-                    this.showToast(res.ok ? `Conexão OK (HTTP ${res.status})!` : `Servidor respondeu HTTP ${res.status}`, res.ok ? 'success' : 'warning');
-                } catch (err) {
-                    this.state.syncLogs.unshift({
-                        time: new Date().toLocaleTimeString('pt-BR'),
-                        tourName: 'Teste de Conexão API',
-                        status: 'error',
-                        detail: `Erro de rede/CORS: ${err.message}`
-                    });
-                    this.saveToStorage();
-                    this.renderIntegrationsView();
-                    this.showToast(`Falha na conexão: ${err.message}`, 'error');
-                }
-            },
 
             clearSyncLogs() {
                 this.state.syncLogs = [];
