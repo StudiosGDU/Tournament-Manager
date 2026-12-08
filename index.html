@@ -2267,7 +2267,7 @@
                 if (tour.format === 'groups_cross') {
                     const crossMatches = tour.matches.filter(m => m.stage === 'cross_group');
                     payload.groups = Object.keys(tour.groups || {}).sort().map(g => {
-                        const groupRows = this.calculateStandingsForTeams(tour.groups[g], crossMatches, tour.rules);
+                        const groupRows = this.calculateCrossGroupStandings(tour.groups[g], crossMatches, tour.rules);
                         return {
                             id: `grupo_${g.toLowerCase()}`,
                             name: `Grupo ${g}`,
@@ -4000,6 +4000,17 @@
                 return list;
             },
 
+            calculateCrossGroupStandings(teamIds, matches, rules) {
+                const groupTeamIds = new Set(teamIds);
+                const participantIds = new Set(teamIds);
+                matches.forEach(match => {
+                    participantIds.add(match.homeTeamId);
+                    participantIds.add(match.awayTeamId);
+                });
+                return this.calculateStandingsForTeams([...participantIds], matches, rules)
+                    .filter(row => groupTeamIds.has(row.teamId));
+            },
+
             buildStandingsTableHTML(title, rows, highlightTop = 0) {
                 const activeTour = this.getActiveTournament();
                 const zones = Array.isArray(activeTour?.qualificationZones) ? activeTour.qualificationZones : [];
@@ -4332,7 +4343,7 @@
                     const crossMatches = tour.matches.filter(m => m.stage === 'cross_group');
                     const groupLetters = Object.keys(tour.groups || {}).sort();
                     const groupTables = groupLetters.map(g =>
-                        this.buildStandingsTableHTML(`Grupo ${g}`, this.calculateStandingsForTeams(tour.groups[g], crossMatches, tour.rules), 0)
+                        this.buildStandingsTableHTML(`Grupo ${g}`, this.calculateCrossGroupStandings(tour.groups[g], crossMatches, tour.rules), 0)
                     ).join('');
                     tablesContainer.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">${groupTables}</div>`;
                 } else if (tour.format === 'groups_knockout') {
