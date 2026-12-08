@@ -447,7 +447,14 @@
     "last_updated": "2026-11-28T20:44:00Z"
   },
   "standings": [ ... ],
-  "qualification_zones": [ ... ]
+  "qualification_zones": [
+    {
+      "start_position": 1,
+      "end_position": 4,
+      "label": "Classificação Continental",
+      "color": "#22c55e"
+    }
+  ]
 }</pre>
                         </div>
                     </div>
@@ -897,6 +904,36 @@
                     </div>
 
                     <!-- Standings Tables Container -->
+                    <section id="qualification-zones-panel" class="hidden glass-panel rounded-2xl p-5 space-y-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-palette text-emerald-400"></i> Zonas de Qualificação
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Marque intervalos de posições na classificação com um nome e uma cor. Nos torneios com grupos, a zona vale em cada grupo.</p>
+                        </div>
+                        <div id="qualification-zones-list" class="flex flex-wrap gap-2"></div>
+                        <form onsubmit="app.addQualificationZone(event)" class="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+                            <div>
+                                <label for="qualification-zone-start" class="block text-[11px] text-slate-300 mb-1">Posição inicial</label>
+                                <input id="qualification-zone-start" type="number" min="1" value="1" required class="w-full bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label for="qualification-zone-end" class="block text-[11px] text-slate-300 mb-1">Posição final</label>
+                                <input id="qualification-zone-end" type="number" min="1" value="4" required class="w-full bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                            </div>
+                            <div class="col-span-2 md:col-span-1">
+                                <label for="qualification-zone-label" class="block text-[11px] text-slate-300 mb-1">Nome da zona</label>
+                                <input id="qualification-zone-label" type="text" maxlength="60" required placeholder="Ex: Classificação Continental" class="w-full bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label for="qualification-zone-color" class="block text-[11px] text-slate-300 mb-1">Cor</label>
+                                <input id="qualification-zone-color" type="color" value="#22c55e" class="w-full h-9 bg-dark-900 border border-slate-700 rounded-lg p-1">
+                            </div>
+                            <button type="submit" class="col-span-2 md:col-span-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Adicionar zona
+                            </button>
+                        </form>
+                    </section>
                     <div id="standings-tables-container" class="space-y-6">
                         <!-- Rendered by JS -->
                     </div>
@@ -2175,6 +2212,16 @@
                     }
                 };
 
+                if (this.supportsQualificationZones(tour)) {
+                    payload.qualification_zones = (Array.isArray(tour.qualificationZones) ? tour.qualificationZones : [])
+                        .map(zone => ({
+                            start_position: zone.startPosition,
+                            end_position: zone.endPosition,
+                            label: zone.label,
+                            color: zone.color
+                        }));
+                }
+
                 const formatStandingRows = (rows) => {
                     return rows.map((r, idx) => {
                         const team = this.getTeamById(r.teamId);
@@ -2203,26 +2250,6 @@
                 if (tour.format === 'league') {
                     const rows = this.calculateStandingsForTeams(tour.teamIds, tour.matches, tour.rules);
                     payload.standings = formatStandingRows(rows);
-
-                    const total = tour.teamIds.length;
-                    const zones = [];
-                    if (total >= 4) {
-                        zones.push({
-                            start_position: 1,
-                            end_position: Math.min(4, Math.floor(total / 2)),
-                            label: 'Classificação Continental',
-                            color: '#16A34A'
-                        });
-                    }
-                    if (total >= 8) {
-                        zones.push({
-                            start_position: Math.max(5, total - 3),
-                            end_position: total,
-                            label: 'Rebaixamento',
-                            color: '#DC2626'
-                        });
-                    }
-                    payload.qualification_zones = zones;
                 }
 
                 if (tour.format === 'groups_knockout') {
@@ -3581,6 +3608,7 @@
                     },
                     teamIds: selectedTeamIds,
                     groups,
+                    qualificationZones: [],
                     matches,
                     championTeamId: null,
                     createdAt: new Date().toISOString()
@@ -3792,6 +3820,121 @@
                 if (tab === 'stats') this.renderStatsTab();
             },
 
+            supportsQualificationZones(tour) {
+                return ['league', 'groups_knockout', 'groups_cross'].includes(tour?.format);
+            },
+
+            getQualificationZonePositionLimit(tour) {
+                if (tour.format === 'league') return tour.teamIds.length;
+                return Math.max(0, ...Object.values(tour.groups || {}).map(group =>
+                    Array.isArray(group) ? group.length : 0
+                ));
+            },
+
+            escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, char => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[char]);
+            },
+
+            renderQualificationZones(tour) {
+                const panel = document.getElementById('qualification-zones-panel');
+                const list = document.getElementById('qualification-zones-list');
+                if (!panel || !list) return;
+
+                if (!this.supportsQualificationZones(tour)) {
+                    panel.classList.add('hidden');
+                    return;
+                }
+
+                panel.classList.remove('hidden');
+                const maxPosition = this.getQualificationZonePositionLimit(tour);
+                const startInput = document.getElementById('qualification-zone-start');
+                const endInput = document.getElementById('qualification-zone-end');
+                startInput.max = Math.max(1, maxPosition);
+                endInput.max = Math.max(1, maxPosition);
+                if (Number(endInput.value) > maxPosition) endInput.value = String(maxPosition);
+
+                const zones = Array.isArray(tour.qualificationZones) ? tour.qualificationZones : [];
+                list.innerHTML = zones.length ? zones.map((zone, index) => {
+                    const color = /^#[0-9a-f]{6}$/i.test(zone.color) ? zone.color : '#64748b';
+                    const label = this.escapeHtml(zone.label);
+                    return `
+                        <div class="inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold text-slate-100" style="border-color:${color}80;background-color:${color}18">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background-color:${color}"></span>
+                            <span>${label} (${zone.startPosition}–${zone.endPosition})</span>
+                            <button type="button" onclick="app.removeQualificationZone(${index})" aria-label="Remover zona ${label}" class="ml-1 text-slate-400 hover:text-rose-300">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('') : '<span class="text-[11px] text-slate-500">Nenhuma zona configurada.</span>';
+            },
+
+            addQualificationZone(event) {
+                event.preventDefault();
+                const tour = this.getActiveTournament();
+                if (!tour || !this.supportsQualificationZones(tour)) return;
+
+                const startPosition = Number(document.getElementById('qualification-zone-start').value);
+                const endPosition = Number(document.getElementById('qualification-zone-end').value);
+                const label = document.getElementById('qualification-zone-label').value.trim();
+                const color = document.getElementById('qualification-zone-color').value;
+                const maxPosition = this.getQualificationZonePositionLimit(tour);
+
+                if (!Number.isInteger(startPosition) || !Number.isInteger(endPosition) ||
+                    startPosition < 1 || endPosition < startPosition || endPosition > maxPosition) {
+                    this.showToast(`Informe um intervalo válido entre as posições 1 e ${maxPosition}.`, 'error');
+                    return;
+                }
+                if (!label || !/^#[0-9a-f]{6}$/i.test(color)) {
+                    this.showToast('Informe um nome e uma cor válida para a zona.', 'error');
+                    return;
+                }
+
+                tour.qualificationZones = Array.isArray(tour.qualificationZones) ? tour.qualificationZones : [];
+                const overlaps = tour.qualificationZones.some(zone =>
+                    startPosition <= zone.endPosition && endPosition >= zone.startPosition
+                );
+                if (overlaps) {
+                    this.showToast('O intervalo informado sobrepõe outra zona de qualificação.', 'error');
+                    return;
+                }
+
+                tour.qualificationZones.push({ startPosition, endPosition, label, color });
+                this.saveToStorage();
+                this.renderStandingsAndBrackets();
+                if (tour.linkedToClubManager) this.syncTournamentWithClubManagerPro(tour);
+                const modal = document.getElementById('cmp-link-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    document.getElementById('cmp-json-preview').textContent =
+                        JSON.stringify(this.buildClubManagerProPayload(tour), null, 2);
+                }
+                document.getElementById('qualification-zone-label').value = '';
+                this.showToast(`Zona "${label}" adicionada.`);
+            },
+
+            removeQualificationZone(index) {
+                const tour = this.getActiveTournament();
+                if (!tour || !this.supportsQualificationZones(tour) || !Array.isArray(tour.qualificationZones)) return;
+                if (!Number.isInteger(index) || index < 0 || index >= tour.qualificationZones.length) return;
+
+                tour.qualificationZones.splice(index, 1);
+                this.saveToStorage();
+                this.renderStandingsAndBrackets();
+                if (tour.linkedToClubManager) this.syncTournamentWithClubManagerPro(tour);
+                const modal = document.getElementById('cmp-link-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    document.getElementById('cmp-json-preview').textContent =
+                        JSON.stringify(this.buildClubManagerProPayload(tour), null, 2);
+                }
+                this.showToast('Zona de qualificação removida.', 'warning');
+            },
+
             // ==========================================
             // STANDINGS & KNOCKOUT BRACKET ENGINE
             // ==========================================
@@ -3858,6 +4001,8 @@
             },
 
             buildStandingsTableHTML(title, rows, highlightTop = 0) {
+                const activeTour = this.getActiveTournament();
+                const zones = Array.isArray(activeTour?.qualificationZones) ? activeTour.qualificationZones : [];
                 return `
                     <div class="glass-panel rounded-2xl overflow-hidden">
                         <div class="px-5 py-3.5 bg-dark-900/90 border-b border-slate-800 flex items-center justify-between">
@@ -3887,15 +4032,17 @@
                                     ${rows.map((r, idx) => {
                                         const team = this.getTeamById(r.teamId);
                                         const pos = idx + 1;
+                                        const zone = zones.find(item => pos >= item.startPosition && pos <= item.endPosition);
+                                        const zoneColor = zone && /^#[0-9a-f]{6}$/i.test(zone.color) ? zone.color : null;
                                         const isQualified = highlightTop > 0 && pos <= highlightTop;
                                         const isLeader = highlightTop === 0 && pos === 1;
                                         const maxPts = r.played * 3;
                                         const apr = maxPts > 0 ? Math.round((r.pts / maxPts) * 100) : 0;
 
                                         return `
-                                            <tr class="hover:bg-slate-800/30 transition ${isQualified ? 'bg-emerald-500/5' : ''}">
+                                            <tr class="hover:bg-slate-800/30 transition ${isQualified ? 'bg-emerald-500/5' : ''}" ${zoneColor ? `style="border-left:3px solid ${zoneColor};background-color:${zoneColor}14"` : ''}>
                                                 <td class="py-3 px-4 font-bold">
-                                                    <span class="w-6 h-6 rounded-lg inline-flex items-center justify-center text-[11px] ${isLeader ? 'bg-amber-500 text-slate-950 font-black' : isQualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-400'}">${pos}</span>
+                                                    <span title="${zone ? this.escapeHtml(zone.label) : ''}" class="w-6 h-6 rounded-lg inline-flex items-center justify-center text-[11px] ${zoneColor ? 'text-white font-black' : isLeader ? 'bg-amber-500 text-slate-950 font-black' : isQualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-400'}" ${zoneColor ? `style="background-color:${zoneColor}"` : ''}>${pos}</span>
                                                 </td>
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-2.5">
@@ -4109,6 +4256,7 @@
                 const tablesContainer = document.getElementById('standings-tables-container');
                 const koContainer = document.getElementById('knockout-stage-container');
                 const koGrid = document.getElementById('knockout-brackets-grid');
+                this.renderQualificationZones(tour);
 
                 const koMatches = tour.matches.filter(m => m.stage === 'knockout');
                 if (koMatches.length > 0) {
